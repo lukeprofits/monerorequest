@@ -79,3 +79,13 @@ class TestMoneroRequest(unittest.TestCase):
         request_string = make_monero_payment_request(**payment_request)
         self.maxDiff = None
         self.assertEqual(request_string, 'monero-request:2:H4sIAAAAAAACAy1O206DQBD9FbOPpm0WWFrhDSo10WhiW7X2ZbOXoRBht9mLCsZ/dzHNPMycW+b8INZrrxzKUYQXGKMZEg1TJ6Ctkq1gThvqTRfkSfHGgBJDQC+723/COt3TjnGYLA6sC6zyPQdDdU3PbOhBOYvyCM/QBdFWBi8XROBVTQRZgoxrHnJWNCB9B0G9vrrMREPXgbH0i4U9FSWFSw6p+Xwdzntdn3oPT5nNnp0Z5RbS0sPG2I/i2EarUr/zZhysHkf9uCmX45vaP8i79bL4rgpeVakYN9ukCdc9tz1p1nCId9NLx4yjkrmpS4xjMsfZHKf7KMujmzxKFyTBR/T7BxO/cqM9AQAA')
+
+    def test_make_monero_payment_request_v2_step_schedule(self):
+        payment_request = {
+            'custom_label': 'test', 'sellers_wallet': '4At3X5rvVypTofgmueN9s9QtrzdRe5BueFrskAZi17BoYbhzysozzoMFB6zWnTKdGC6AxEAbEE5czFR3hbEEJbsm4hCeX2S',\
+            'currency': 'USD', 'amount': '10.00', 'payment_id': 'bc4c07f4c46ed2fb', 'start_date': '2024-09-05T19:18:15.430Z',
+            'schedule': '*/5 * * * *', 'number_of_payments': 10, 'change_indicator_url': '', 'version': '2'
+        }
+        request_string = make_monero_payment_request(**payment_request)
+        self.assertIsNotNone(request_string)
+        self.assertEqual(decode_monero_payment_request(request_string), payment_request)
