@@ -1,5 +1,6 @@
 import unittest
 from datetime import datetime, timezone, timedelta
+from unittest.mock import patch
 from src.monerorequest import make_random_payment_id, convert_datetime_object_to_truncated_RFC3339_timestamp_format,\
                           decode_monero_payment_request, make_monero_payment_request
 from src.monerorequest.check import Check
@@ -23,6 +24,19 @@ class TestMoneroRequest(unittest.TestCase):
         tz_delta = timedelta(hours=6)
         timestamp = datetime.now(timezone(tz_delta))
         self.assertEqual(convert_datetime_object_to_truncated_RFC3339_timestamp_format(timestamp), (timestamp - tz_delta).strftime(date_format)[:-3] + 'Z')
+
+    def test_make_monero_payment_request_default_start_date_is_utc(self):
+        # Simulate a machine at UTC+1: naive local time reads 13:00 while UTC is 12:00
+        local_now = datetime(2026, 1, 1, 13, 0, 0)
+        utc_now = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+        with patch('src.monerorequest.monerorequest.datetime', wraps=datetime) as mock_datetime:
+            mock_datetime.now = lambda tz=None: utc_now if tz is not None else local_now
+            request = make_monero_payment_request(
+                custom_label='test', sellers_wallet='4At3X5rvVypTofgmueN9s9QtrzdRe5BueFrskAZi17BoYbhzysozzoMFB6zWnTKdGC6AxEAbEE5czFR3hbEEJbsm4hCeX2S',
+                currency='USD', amount='10.00', payment_id='bc4c07f4c46ed2fb',
+                days_per_billing_cycle=1, number_of_payments=10, change_indicator_url='', version='1'
+            )
+        self.assertEqual(decode_monero_payment_request(request)['start_date'], '2026-01-01T12:00:00.000Z')
 
     def test_decode_monero_payment_request_v1(self):
         payment_request = {
