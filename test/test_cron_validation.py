@@ -61,3 +61,32 @@ class TestCronValidation(unittest.TestCase):
                 self.assertEqual(CronValidation(f'* * * * {dow}').valid_dow(), True)
         with self.subTest(i=14):
             self.assertEqual(CronValidation('* * * * a').valid_dow(), False)
+
+    def test_too_many_fields(self):
+        for idx, schedule in enumerate(['0 0 * * * *', '0 0 * * * mon extra']):
+            with self.subTest(i=idx):
+                self.assertEqual(CronValidation(schedule).valid(), False)
+
+    def test_valid_steps(self):
+        for idx, schedule in enumerate(['*/5 * * * *', '0 */2 * * *', '10-30/5 * * * *']):
+            with self.subTest(i=idx):
+                self.assertEqual(CronValidation(schedule).valid(), True)
+        for idx, schedule in enumerate(['*/0 * * * *', '*/a * * * *', '*/-5 * * * *']):
+            with self.subTest(i=idx+3):
+                self.assertEqual(CronValidation(schedule).valid(), False)
+
+    def test_valid_lists(self):
+        for idx, schedule in enumerate(['0,30 * * * *', '0 8,12,18 * * *', '* * * jan,jul *', '* * * * mon,wed,fri']):
+            with self.subTest(i=idx):
+                self.assertEqual(CronValidation(schedule).valid(), True)
+        for idx, schedule in enumerate(['0,99 * * * *', '0,a * * * *', '0, * * * *']):
+            with self.subTest(i=idx+4):
+                self.assertEqual(CronValidation(schedule).valid(), False)
+
+    def test_valid_ranges(self):
+        for idx, schedule in enumerate(['0-10 * * * *', '* 9-17 * * *', '* * * * mon-fri', '* * * jan-jun *']):
+            with self.subTest(i=idx):
+                self.assertEqual(CronValidation(schedule).valid(), True)
+        for idx, schedule in enumerate(['5-1 * * * *', '0-99 * * * *', '5- * * * *', '-5 * * * *', '* * * * fri-mon']):
+            with self.subTest(i=idx+4):
+                self.assertEqual(CronValidation(schedule).valid(), False)

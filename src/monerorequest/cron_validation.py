@@ -1,19 +1,17 @@
-import re
-
 class CronValidation():
-    delimiters = ',-/'
     month_codes = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
     dow_codes = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
     day_special = ['L']
     def __init__(self, schedule):
         self.schedule = schedule
+        self.field_count = len(self.schedule.split(' '))
         cron_def = self.parse_cron()
-        self.minutes = cron_def.get('minutes', [])
-        self.hours = cron_def.get('hours', [])
-        self.days = cron_def.get('days', [])
-        self.months = cron_def.get('months', [])
-        self.dow = cron_def.get('dow', [])
-        self.any = ['*']
+        self.minutes = cron_def.get('minutes', '')
+        self.hours = cron_def.get('hours', '')
+        self.days = cron_def.get('days', '')
+        self.months = cron_def.get('months', '')
+        self.dow = cron_def.get('dow', '')
+        self.any = '*'
         self.errors = []
 
     def parse_cron(self):
@@ -21,12 +19,17 @@ class CronValidation():
         schedule_args = self.schedule.split(' ')
 
         sched = {}
-        for idx in range(len(schedule_args)):
-            sched[time_indexes[idx]] = re.split(self.delimiters, schedule_args[idx])
+        for idx in range(min(len(schedule_args), len(time_indexes))):
+            sched[time_indexes[idx]] = schedule_args[idx]
 
         return sched
 
     def valid(self):
+        self.errors = []
+
+        if self.field_count > 5:
+            self.errors.append('too many fields')
+
         if not self.valid_minutes():
             self.errors.append('invalid minutes')
 
@@ -48,63 +51,51 @@ class CronValidation():
             return True
 
     def valid_minutes(self):
-        if self.minutes == self.any:
-            return True
-        try:
-            results = []
-            for minute in self.minutes:
-                int_minute = int(minute)
-                results.append(int_minute >= 0 and int_minute <= 59)
-            return any(results)
-        except ValueError:
-            return False
+        return self.valid_field(self.minutes, 0, 59)
 
     def valid_hours(self):
-        if self.hours == self.any:
-            return True
-        try:
-            results = []
-            for hour in self.hours:
-                int_hour = int(hour)
-                results.append(int_hour >= 0 and int_hour <= 23)
-            return any(results)
-        except ValueError:
-            return False
+        return self.valid_field(self.hours, 0, 23)
 
     def valid_days(self):
-        if self.days == self.any or self.days == self.day_special:
+        if self.days in self.day_special:
             return True
-        try:
-            results = []
-            for day in self.days:
-                int_day = int(day)
-                results.append(int_day >= 1 and int_day <= 31)
-            return any(results)
-        except ValueError:
-            return False
+        return self.valid_field(self.days, 1, 31)
 
     def valid_months(self):
-        if self.months == self.any:
-            return True
-        results = []
-        try:
-            for month in self.months:
-                int_month = int(month)
-                results.append(int_month >= 1 and int_month <= 12)
-        except ValueError:
-            for month in self.months:
-                results.append(month.lower() in self.month_codes)
-        return any(results)
+        return self.valid_field(self.months, 1, 12, self.month_codes)
 
     def valid_dow(self):
-        if self.dow == self.any:
+        return self.valid_field(self.dow, 0, 7, self.dow_codes)
+
+    def valid_field(self, field, lower, upper, codes=None):
+        if field == self.any:
             return True
-        results = []
-        try:
-            for dow in self.dow:
-                int_dow = int(dow)
-                results.append(int_dow >= 0 and int_dow <= 7)
-        except ValueError:
-            for dow in self.dow:
-                results.append(dow.lower() in self.dow_codes)
-        return any(results)
+        if not field:
+            return False
+        for component in field.split(','):
+            if not self.valid_component(component, lower, upper, codes):
+                return False
+        return True
+
+    def valid_component(self, component, lower, upper, codes):
+        base, slash, step = component.partition('/')
+        if slash and not (step.isdigit() and int(step) >= 1):
+            return False
+        if base == self.any:
+            return True
+        start, dash, end = base.partition('-')
+        if dash:
+            start_value = self.component_value(start, codes)
+            end_value = self.component_value(end, codes)
+            if start_value is None or end_value is None:
+                return False
+            return lower <= start_value <= end_value <= upper
+        value = self.component_value(base, codes)
+        return value is not None and lower <= value <= upper
+
+    def component_value(self, text, codes):
+        if text.isdigit():
+            return int(text)
+        if codes and text.lower() in codes:
+            return codes.index(text.lower()) + 1
+        return None
