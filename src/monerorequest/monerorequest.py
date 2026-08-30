@@ -38,7 +38,7 @@ def make_monero_payment_request(custom_label: str = 'Unlabeled Monero Payment Re
     if not payment_id:
         payment_id = make_random_payment_id()
     if not start_date:
-        start_date = convert_datetime_object_to_truncated_RFC3339_timestamp_format(datetime.now())
+        start_date = convert_datetime_object_to_truncated_RFC3339_timestamp_format(datetime.now(timezone.utc))
 
     if version == '1':
         request = RequestV1(custom_label=custom_label, sellers_wallet=sellers_wallet, currency=currency,
